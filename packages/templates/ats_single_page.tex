@@ -1,0 +1,47 @@
+\documentclass[a4paper,10pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[portuguese]{babel}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[left=1.2cm, right=1.2cm, top=0.85cm, bottom=0.85cm]{geometry}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\titleformat{\section}{\bfseries\large}{}{0pt}{\MakeUppercase}
+\titlespacing{\section}{0pt}{7pt}{3pt}
+
+\newcommand{\sectionrule}{\vspace{-3pt}\hrule\vspace{4pt}}
+\newcommand{\resumeItem}[1]{\item #1}
+
+\newcommand{\resumeSubheading}[3]{
+  \item
+    \begin{tabular*}{\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & \textit{#3} \\
+      \textit{\small #2} & \\
+    \end{tabular*}\vspace{-5pt}
+}
+
+\newcommand{\resumeProject}[2]{
+  \item
+    \textbf{#1} | \textit{\small #2}\vspace{-4pt}
+}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0pt, label={}, itemsep=2pt, parsep=0pt, topsep=0pt]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=12pt, label=\textbullet, itemsep=1.5pt, parsep=0pt, topsep=2pt]}
+\newcommand{\resumeItemListEnd}{\end{itemize}}
+
+\begin{document}
+\raggedright
+
+% Template base ATS Resume Engine — interpolado pelo worker após sanitização LaTeX
+{{CONTENT}}
+
+\end{document}
