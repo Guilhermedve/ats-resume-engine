@@ -8,17 +8,7 @@ Aplicativo nativo leve para **Windows** (**Tauri v2 + Python CLI sob demanda + T
 
 ## Arquitetura Local-First (Baixo Consumo de Recursos)
 
-```mermaid
-flowchart LR
-    UI["Tauri v2 UI (React/TS no WebView2 ~60MB RAM)"] <-->|Comandos IPC| CORE["Tauri Core (Rust)"]
-    CORE <-->|Leitura/Escrita Aberta| VAULT[("Pasta Local do Usuário (JSON + Markdown)")]
-    CORE <-->|DPAPI / CredMan| CRED["Windows Credential Manager (API Keys)"]
-    CORE -->|Execução Sob Demanda (0 MB ocioso)| PY["Engine Python CLI (Parser PDF + ATS Index + GitHub API)"]
-    PY <-->|Opcional BYOK / Futuro Gateway| LLM["AIProvider (Gemini / OpenAI / Groq / Ollama)"]
-    CORE -->|Compilação Sob Demanda| TEC["Tectonic.exe Embutido (.tex -> .pdf 1 Página)"]
-```
 
----
 
 ## Principais Funcionalidades
 
