@@ -1,9 +1,13 @@
-# Node / TypeScript
+# Node / Frontend
 node_modules/
 dist/
 build/
 coverage/
 *.tsbuildinfo
+
+# Tauri / Rust
+src-tauri/target/
+**/target/
 
 # Python
 __pycache__/
@@ -13,6 +17,10 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+*.spec
+
+# Bundled Binaries (downloaded/built in CI)
+src-tauri/binaries/*.exe
 
 # Environment & Secrets
 .env
@@ -25,12 +33,10 @@ venv/
 *.out
 *.toc
 *.synctex.gz
-*.fls
-*.fdb_latexmk
 
-# Temp Uploads & Generated PDFs
+# Sample Local Vaults / Test Outputs
+sample-vault/
 tmp/
-uploads/
 output/
 
 # OS / IDE

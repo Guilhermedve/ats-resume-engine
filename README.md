@@ -1,55 +1,62 @@
-# ATS Resume Engine
+# ATS Resume Engine (Windows Local-First Desktop)
 
-Motor de análise determinística de currículos para sistemas **ATS (Applicant Tracking Systems)** e compilação automatizada de PDF em **LaTeX** de página única em ambiente isolado (sandbox).
+Aplicativo nativo leve para **Windows** (**Tauri v2 + Python CLI sob demanda + Tectonic LaTeX**) para análise determinística de currículos contra sistemas **ATS**, gestão local de carreira em arquivos abertos (**estilo Obsidian**) e geração instantânea de currículos PDF de **1 página** com **BYOK (Bring Your Own Key)**.
 
-> **Objetivo do projeto:** ir além de "wrappers genéricos de LLM", combinando **extração real de texto como um robô ATS lê**, **cálculo auditável de índice de aderência à vaga**, **reescrita orientada à fórmula XYZ** e **geração segura de PDF em 1 página via containers efêmeros**.
+> **Zero custo de nuvem, zero lock-in e 100% privacidade local:** seus currículos, histórico de vagas e PDFs nunca saem da sua máquina. O cálculo do **ATS Index** roda 100% offline, e sua chave de API de IA (opcional) fica protegida no **Cofre de Credenciais nativo do Windows**.
 
 ---
 
-## Arquitetura do Sistema
+## Arquitetura Local-First (Baixo Consumo de Recursos)
 
 ```mermaid
 flowchart LR
-    U["Cliente Web (React/TS)"] -->|Upload PDF + Vaga| API["API Core (Node.js / TypeScript)"]
-    API -->|Enfileira Jobs| Q[("Redis + BullMQ")]
-    Q -->|Job: Parse & Score| PY["ATS Analyzer Service (Python)"]
-    PY -->|Texto Cru + ATS Index + Gaps| API
-    Q -->|Job: Compile .tex| SBX["LaTeX Sandbox Worker (Docker --network none)"]
-    SBX -->|PDF 1 Página Validado| STG[("Storage Temporário c/ TTL")]
-    STG -->|Signed URL| U
+    UI["Tauri v2 UI (React/TS no WebView2 ~60MB RAM)"] <-->|Comandos IPC| CORE["Tauri Core (Rust)"]
+    CORE <-->|Leitura/Escrita Aberta| VAULT[("Pasta Local do Usuário (JSON + Markdown)")]
+    CORE <-->|DPAPI / CredMan| CRED["Windows Credential Manager (API Keys)"]
+    CORE -->|Execução Sob Demanda (0 MB ocioso)| PY["Engine Python CLI (Parser PDF + ATS Index + GitHub API)"]
+    PY <-->|Opcional BYOK / Futuro Gateway| LLM["AIProvider (Gemini / OpenAI / Groq / Ollama)"]
+    CORE -->|Compilação Sob Demanda| TEC["Tectonic.exe Embutido (.tex -> .pdf 1 Página)"]
 ```
 
 ---
 
-## Diferenciais de Engenharia
+## Principais Funcionalidades
 
-1. **Simulador de Leitura Bruta ATS (Python):** Extrai o fluxo linear real de texto do PDF (sem OCR corretivo inicial) para demonstrar visualmente quebras causadas por layouts de múltiplas colunas, caixas de texto, tabelas e ícones.
-2. **ATS Index Determinístico e Auditável (0–100):**
-   - **40% — Match Técnico com a Vaga:** Cruzamento exato e semântico de hard skills, ferramentas e requisitos obrigatórios vs. desejáveis.
-   - **25% — Legibilidade Estrutural ATS:** Validação de coluna única, ausência de artefatos quebrados, padronização de datas (`Mês/AAAA`), links válidos e limite estrito de **1 página**.
-   - **20% — Impacto e Autonomia (Padrão XYZ):** Detecção de verbos passivos (*"apoiei"*, *"auxiliei"*) vs. verbos de *ownership* e presença de métricas quantificáveis (`%`, tempo, volume).
-   - **15% — Aderência de Escopo e Idiomas:** Compatibilidade de senioridade, certificações e proficiência exigida.
-3. **Reescrita Assistida sem Alucinação:** Sugestões pontuais por bullet point aplicando a fórmula **XYZ** (*Fez [X], medido por [Y], através de [Z]*) estritamente ancoradas nos fatos do currículo original.
-4. **Compilação LaTeX em Sandbox Seguro:** Geração automatizada do PDF final a partir de template ATS em container Docker isolado (`--network none`, `--no-shell-escape`, limites estritos de CPU/RAM e timeout) com verificação automática de `page_count == 1`.
-5. **Privacidade by Design (LGPD):** Armazenamento efêmero com expiração automática (TTL) de currículos enviados e PDFs gerados.
-
----
-
-## Stack Planejada
-
-- **ATS Parser & Scoring Engine:** Python 3.12+, FastAPI, `pypdf` / `pdfminer.six`, Scikit-Learn (TF-IDF / similaridade), Pytest.
-- **API Core & Orquestração de Filas:** TypeScript, Node.js (NestJS), BullMQ, Redis.
-- **Compilação Documental & Infra:** LaTeX (`tectonic` / `pdflatex`), Docker (containers isolados sem rede), GitHub Actions (CI/CD).
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS.
+1. **Vault Local Estilo Obsidian (Backup Fácil via Git/Drive):**
+   - O usuário escolhe uma pasta local onde fica seu **Perfil Mestre (`profile.json`)** e subpastas isoladas por candidatura (`vagas/2026-11-empresa-cargo/` com descrição da vaga, diagnóstico ATS, `.tex` e `.pdf`).
+2. **Importação Inteligente de Perfil Mestre (PDF + GitHub Público):**
+   - Importe seu currículo antigo e/ou PDF do LinkedIn + informe opcionalmente seu usuário do GitHub para extrair arquitetura real dos seus repositórios públicos, sempre passando por uma **tela de revisão/diff** antes de gravar no perfil.
+3. **Simulador "Visão Real do Robô ATS" + Index Offline (0–100):**
+   - Funciona **mesmo sem chave de API**: extrai o fluxo linear bruto do PDF (evidenciando quebras de colunas/tabelas) e calcula uma nota determinística dividida em:
+     - **40%** — Match técnico com a vaga (keywords exatas + similaridade TF-IDF);
+     - **25%** — Legibilidade estrutural ATS (coluna única, datas `Mês/AAAA`, placeholders e 1 página);
+     - **20%** — Autonomia e impacto **XYZ** (verbos de ação vs. passivos + presença de métricas);
+     - **15%** — Aderência de escopo, certificações e idiomas.
+4. **BYOK Flexível + Preparado para Gateway Futuro:**
+   - Suporte nativo à **Google Gemini API** (com *free tier*), qualquer endpoint **compatível com OpenAI** (`OpenAI`, `Groq`, `OpenRouter`, **`Ollama` local**) e arquitetura `AIProvider` desacoplada pronta para futuro plano Cloud/Pro.
+5. **Compilação LaTeX Nativa sem Instalar MiKTeX (`tectonic.exe`):**
+   - Gera o `.pdf` real em **1 página A4** direto no Windows (com ajuste tipográfico automático caso passe por poucas linhas) e também exporta o `.tex` limpo para o **Overleaf**.
+6. **Distribuição e Auto-Update Grátis:**
+   - Instalador leve gerado no **GitHub Actions (`windows-latest`)** e distribuído com atualização automática via **GitHub Releases**.
 
 ---
 
-## Roadmap de Desenvolvimento
+## Stack Tecnológica
 
-Acompanhe o progresso detalhado na aba [**Issues**](../../issues) e [**Milestones**](../../milestones):
+- **Shell Nativo Windows:** Tauri v2 (WebView2 nativo + acesso seguro ao Windows Credential Manager).
+- **Interface:** React, TypeScript, Vite, Tailwind CSS.
+- **Motor ATS & Enriquecimento:** Python 3.12+ (empacotado como sidecar CLI sob demanda via PyInstaller), `pypdf` / `pdfminer.six`, Scikit-Learn, Pytest.
+- **Motor Tipográfico:** LaTeX via `tectonic.exe` portátil embutido (`--untrusted` / sem shell-escape).
+- **CI/CD & Releases:** GitHub Actions (`windows-latest`) + Tauri Updater (`latest.json` no GitHub Releases).
 
-- **Fase 1:** Fundação do Monorepo, Docker Compose e Contratos de Dados
-- **Fase 2:** Motor Python de Extração Bruta ("Visão do Robô") e Cálculo Determinístico do ATS Index
-- **Fase 3:** API Core em TypeScript, Filas Assíncronas (BullMQ/Redis) e Sugestões XYZ Estruturadas
-- **Fase 4:** Worker de Compilação LaTeX em Container Isolado (Sandbox) + Validador de 1 Página
-- **Fase 5:** Interface Web Interativa, Privacidade (TTL), CI/CD, Observabilidade e Deploy Cloud
+---
+
+## Roadmap por Etapas
+
+Veja os detalhes técnicos e critérios de aceite nas [**Issues**](../../issues) e [**Milestones**](../../milestones):
+
+- **Etapa 1:** Fundação Tauri v2 + Sidecar Python sob Demanda + Vault Local (JSON/Markdown)
+- **Etapa 2:** Motor Python Offline (Parser Linear PDF + ATS Index Determinístico + GitHub Enricher)
+- **Etapa 3:** Cofre de Credenciais do Windows + Integração IA (BYOK) + Fluxo de Revisão/Diff XYZ
+- **Etapa 4:** Compilador LaTeX Portátil (`tectonic.exe`) + Garantia Automática de 1 Página A4
+- **Etapa 5:** Interface Desktop Completa + Pipeline GitHub Releases & Auto-Updater
